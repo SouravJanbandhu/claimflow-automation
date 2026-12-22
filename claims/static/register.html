@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Finance register • ClaimFlow</title>
+  <link rel="stylesheet" href="style.css" />
+  <main style="max-width: 620px; margin: 8vh auto; padding: 22px">
+    <a href="/">← Claims workspace</a>
+    <h1>Finance register</h1>
+    <p>Local simulation only. No funds will move.</p>
+    <form class="panel" id="form">
+      <label
+        >Case number<input required name="id" type="number" min="1"
+      /></label>
+      <label
+        >Net amount (INR)<input required name="amount" min="1" type="number"
+      /></label>
+      <button class="primary">Record payment</button>
+      <p role="status"></p>
+    </form>
+    <h3>Recorded payments</h3>
+    <pre class="panel"></pre>
+  </main>
+  <script>
+    async function load() {
+      const rows = await (await fetch("/api/register")).json();
+      document.querySelector("pre").textContent =
+        rows
+          .map(
+            (x) =>
+              "PAY-" +
+              String(x.id).padStart(5, "0") +
+              "   " +
+              x.invoice +
+              "   INR " +
+              x.amount,
+          )
+          .join("\n") || "No entries";
+    }
+    load();
+    document.querySelector("form").onsubmit = async (e) => {
+      e.preventDefault();
+      const data = new FormData(e.target);
+      const r = await fetch("/api/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: +data.get("id"),
+          amount: +data.get("amount"),
+        }),
+      });
+      const result = await r.json();
+      document.querySelector("[role=status]").textContent = r.ok
+        ? "Recorded PAY-" + String(result.id).padStart(5, "0")
+        : result.detail;
+      load();
+    };
+  </script>
+</html>

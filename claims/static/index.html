@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>ClaimFlow • Motor claims</title>
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a href="/" class="brand"
+          ><svg
+            viewBox="0 0 36 36"
+            width="34"
+            height="34"
+            fill="none"
+            aria-hidden="true"
+          >
+            <rect width="36" height="36" rx="10" fill="#3259eb" />
+            <path
+              stroke="white"
+              stroke-width="3.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M24 10H14L8 18l6 8h10M16 18h11l-3-3m3 3-3 3"
+            /></svg
+          >ClaimFlow</a
+        >
+        <nav>
+          <button class="active" data-view="queue">Claims</button
+          ><button data-view="metrics">Monitoring</button
+          ><button data-view="outbox">Outbox</button>
+        </nav>
+        <span class="status"><i></i> Local sandbox</span
+        ><b class="avatar">DR</b>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="row title">
+        <div>
+          <h1 id="title">Claims workspace</h1>
+          <p>
+            Motor insurance &nbsp; / &nbsp; Synthetic data &nbsp; / &nbsp; INR
+          </p>
+        </div>
+        <div class="actions">
+          <button id="reload" aria-label="Refresh" title="Refresh">↻</button
+          ><button class="primary" id="new">＋ New claim</button>
+        </div>
+      </div>
+      <div id="stats"></div>
+      <section id="queue">
+        <div class="panel left">
+          <div class="row">
+            <h2>Case queue <small id="count"></small></h2>
+            <select id="filter" aria-label="Status filter">
+              <option value="">All statuses</option>
+              <option>Ready</option>
+              <option>Exception</option>
+              <option>Waiting</option>
+              <option>Approved</option>
+              <option>Settled</option>
+              <option>Declined</option>
+            </select>
+          </div>
+          <input
+            type="search"
+            placeholder="Search name, policy or claim ID"
+            aria-label="Search"
+            id="search"
+          />
+          <div id="list"></div>
+        </div>
+        <article class="panel" id="detail"></article>
+      </section>
+      <section class="panel" id="extra" hidden></section>
+      <footer class="row">
+        <span>Demo environment · No messages sent or money transferred</span
+        ><span
+          ><a href="/static/register.html">Finance register ↗</a> &nbsp;
+          <a href="/docs">API docs ↗</a></span
+        >
+      </footer>
+    </main>
+    <dialog>
+      <form id="dialog">
+        <div class="row">
+          <h2 id="heading"></h2>
+          <button type="button" id="close" aria-label="Close">×</button>
+        </div>
+        <div id="body"></div>
+        <p id="error" role="alert"></p>
+        <button class="primary" id="submit">Submit</button>
+      </form>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+    <script src="/static/app.js"></script>
+  </body>
+</html>

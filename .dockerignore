@@ -1,0 +1,6 @@
+*
+!claims
+!claims/**
+!requirements.txt
+**/__pycache__
+**/*.pyc

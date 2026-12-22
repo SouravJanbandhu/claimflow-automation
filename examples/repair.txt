@@ -1,0 +1,5 @@
+Policy: MC-2041
+Loss date: 2026-06-19
+Invoice: INV-9901
+Amount: 18500
+Incident: collision

@@ -1,0 +1,5 @@
+Policy: MC-2072
+Loss date: 2026-06-14
+Invoice: INV-9202
+Amount: 14800
+Incident: glass

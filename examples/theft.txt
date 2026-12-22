@@ -1,0 +1,5 @@
+Policy: MC-2035
+Loss date: 2026-06-17
+Invoice: INV-9303
+Amount: 43200
+Incident: theft

@@ -1,0 +1,119 @@
+{
+  "id": "ClaimFlowDemo001",
+  "name": "ClaimFlow • intake to review",
+  "nodes": [
+    {
+      "id": "test-intake",
+      "name": "Test intake",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [0, 0]
+    },
+    {
+      "id": "claim-webhook",
+      "name": "Claim webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "claimflow",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "position": [0, 220],
+      "webhookId": "583eab2e-066e-4c8e-b55b-72a811bb8647"
+    },
+    {
+      "id": "prepare-envelope",
+      "name": "Prepare envelope",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body;\nconst envelope = body ?? {document:'Policy: MC-2041\\nLoss date: 2026-06-21\\nInvoice: INV-9710\\nAmount: 19800\\nIncident: collision', key:'n8n-test-9710',ai:false};\nif(typeof envelope.document!=='string' || typeof envelope.key!=='string') throw new Error(\"Provide a document and stable key\");\nreturn [{json:{document:envelope.document,key:envelope.key,ai:envelope.ai===true}}];"
+      },
+      "position": [240, 80]
+    },
+    {
+      "id": "run-langgraph",
+      "name": "Run LangGraph",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "http://claims:8765/api/cases",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 320000
+        }
+      },
+      "position": [480, 80],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500
+    },
+    {
+      "id": "route-to-reviewer",
+      "name": "Route to reviewer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return $input.all().map(({json:c})=>({json:{id:c.id,queue:c.status==='Ready'?'standard-review':c.status==='Exception'?'specialist-review':c.status,status:c.status,alerts:c.flags,version:c.version}}));"
+      },
+      "position": [720, 80]
+    }
+  ],
+  "connections": {
+    "Test intake": {
+      "main": [
+        [
+          {
+            "node": "Prepare envelope",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim webhook": {
+      "main": [
+        [
+          {
+            "node": "Prepare envelope",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare envelope": {
+      "main": [
+        [
+          {
+            "node": "Run LangGraph",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run LangGraph": {
+      "main": [
+        [
+          {
+            "node": "Route to reviewer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

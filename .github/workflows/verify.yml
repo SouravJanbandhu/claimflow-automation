@@ -1,0 +1,43 @@
+name: Test and deploy to disposable staging
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Install dependencies
+        run: |
+          python -m pip install -r dev.txt
+          python -m playwright install --with-deps chromium
+      - name: Verify agents and API
+        run: |
+          ruff check .
+          ruff format --check .
+          python -m pytest -q
+          python scripts/benchmark.py
+      - name: Build and deploy isolated staging
+        run: |
+          docker build -t claimflow:test .
+          docker network create claim-lab
+          docker run -d --name claims --network claim-lab -p 127.0.0.1:18765:8765 claimflow:test
+          curl --retry 20 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:18765/health
+      - name: Exercise human review and browser robot
+        run: python scripts/browser_test.py
+      - name: Deploy and execute n8n workflow
+        run: |
+          docker run --rm --network claim-lab -e N8N_DIAGNOSTICS_ENABLED=false \
+            -v "$PWD/integrations/n8n.json:/tmp/test.json:ro" \
+            --entrypoint /bin/sh n8nio/n8n:2.28.6 \
+            -c 'n8n import:workflow --input=/tmp/test.json && n8n execute --id=ClaimFlowDemo001' > "$RUNNER_TEMP/result.log"
+          grep -q standard-review "$RUNNER_TEMP/result.log"
+      - name: Remove disposable staging
+        if: always()
+        run: |
+          docker rm -f claims || true
+          docker network rm claim-lab || true

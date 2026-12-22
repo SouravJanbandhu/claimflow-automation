@@ -1,0 +1,36 @@
+{
+  "status": "Ready",
+  "fields": {
+    "policy": "MC-2041",
+    "loss date": "2026-06-19",
+    "invoice": "INV-9901",
+    "amount": 18500,
+    "incident": "collision"
+  },
+  "net": 16000,
+  "trace": [
+    {
+      "stage": "Document extraction",
+      "detail": "5 verified fields \u2022 qwen3:4b cross-check"
+    },
+    {
+      "stage": "Policy lookup",
+      "detail": "Asha Rao \u2022 limit INR 150,000 \u2022 deductible INR 2,500"
+    },
+    {
+      "stage": "Investigation plan",
+      "detail": "invoice history \u2022 The claim data shows a collision incident with an amount of 18500, which is below 50000 and does not involve theft, so the first tool to use is invoice_history."
+    },
+    {
+      "stage": "Mandatory controls",
+      "detail": "Invoice history, theft evidence and escalation threshold checked"
+    },
+    {
+      "stage": "Human handoff",
+      "detail": "Ready \u2022 AI draft"
+    }
+  ],
+  "flags": [],
+  "note": "Internal review note: Policy MC-2041 with loss date 2026-06-19 and incident collision. Invoice INV-9901 for amount 18500. No flags present.",
+  "duration_ms": 43412.0
+}

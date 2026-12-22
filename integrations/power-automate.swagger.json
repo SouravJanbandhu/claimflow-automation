@@ -1,0 +1,55 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "ClaimFlow intake",
+    "description": "Submit a synthetic claim to a private gateway.",
+    "version": "1.0"
+  },
+  "host": "claims.example.invalid",
+  "basePath": "/api",
+  "schemes": ["https"],
+  "consumes": ["application/json"],
+  "produces": ["application/json"],
+  "securityDefinitions": {
+    "GatewayKey": { "type": "apiKey", "in": "header", "name": "X-Api-Key" }
+  },
+  "security": [{ "GatewayKey": [] }],
+  "paths": {
+    "/cases": {
+      "post": {
+        "operationId": "SubmitClaim",
+        "summary": "Submit a synthetic claim",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": ["document", "key"],
+              "properties": {
+                "document": { "type": "string" },
+                "key": { "type": "string" },
+                "ai": { "type": "boolean", "default": false }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Claim registered",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "integer" },
+                "status": { "type": "string" },
+                "flags": { "type": "array", "items": { "type": "string" } }
+              }
+            }
+          },
+          "409": { "description": "Submission key conflict" }
+        }
+      }
+    }
+  }
+}

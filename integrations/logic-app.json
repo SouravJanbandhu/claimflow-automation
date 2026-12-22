@@ -1,0 +1,69 @@
+{
+  "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "gateway": {
+      "type": "String",
+      "defaultValue": "https://claims.example.invalid"
+    },
+    "accessKey": { "type": "SecureString" }
+  },
+  "triggers": {
+    "Receive_claim": {
+      "type": "Request",
+      "kind": "Http",
+      "inputs": {
+        "schema": {
+          "type": "object",
+          "required": ["document", "key"],
+          "properties": {
+            "document": { "type": "string" },
+            "key": { "type": "string" },
+            "ai": { "type": "boolean" }
+          }
+        }
+      }
+    }
+  },
+  "actions": {
+    "Submit": {
+      "type": "Http",
+      "runAfter": {},
+      "runtimeConfiguration": {
+        "secureData": { "properties": ["inputs", "outputs"] }
+      },
+      "inputs": {
+        "method": "POST",
+        "uri": "@concat(parameters('gateway'), '/api/cases')",
+        "headers": {
+          "Content-Type": "application/json",
+          "X-Api-Key": "@parameters('accessKey')"
+        },
+        "body": "@triggerBody()",
+        "retryPolicy": { "type": "fixed", "count": 2, "interval": "PT10S" }
+      }
+    },
+    "Receipt": {
+      "type": "Response",
+      "kind": "Http",
+      "runAfter": { "Submit": ["Succeeded"] },
+      "inputs": {
+        "statusCode": 200,
+        "body": {
+          "id": "@body('Submit')?['id']",
+          "status": "@body('Submit')?['status']"
+        }
+      }
+    },
+    "Failure": {
+      "type": "Response",
+      "kind": "Http",
+      "runAfter": { "Submit": ["Failed", "TimedOut"] },
+      "inputs": {
+        "statusCode": 502,
+        "body": { "message": "Check the submission key before retrying." }
+      }
+    }
+  },
+  "outputs": {}
+}
