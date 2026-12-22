@@ -1,5 +1,5 @@
 // GitHub Pages only. The normal browser UI still talks to FastAPI.
-// The sandbox stores nothing outside this page and sends no case data.
+// Only explicitly selected synthetic scenarios can reach the live gateway.
 window.claimDemo = (() => {
   const { seeds, policies, recording } = window.demoData;
   const rows = structuredClone(seeds);
@@ -20,7 +20,7 @@ window.claimDemo = (() => {
         (n, c) => n + (c.status === "Settled" ? c.net : 0),
         0,
       ),
-      ai_runs: 0,
+      ai_runs: count((c) => c.ai),
       fallbacks: 0,
       first_pass: count((c) => c.events[0].detail.startsWith("Ready")),
       avg_ms: +(
@@ -397,6 +397,125 @@ window.claimDemo = (() => {
           (recording.duration_ms / 1000).toFixed(1) + " seconds",
         ),
     );
+  if (window.demoData.gateway) {
+    el("trace").textContent = "Run live AI";
+    el("trace").classList.add("primary");
+    el("trace").onclick = () => {
+      inspect(
+        "Run a live claim",
+        "<p>Choose a fictional scenario. Only the options below go to n8n, LangGraph and Qwen. Documents and reviewer notes stay in your browser.</p>" +
+          '<form id="scenario"><label>Incident <select name="incident"><option value="collision">Collision</option><option value="theft">Theft</option><option value="flood">Flood</option><option value="glass">Glass</option></select></label>' +
+          '<label>Claim amount in whole rupees<input name="amount" required type="number" value="18500" min="3000" max="140000" step="1"></label>' +
+          '<label><input name="duplicate" type="checkbox"> Simulate a duplicate invoice</label>' +
+          '<label id="proof" hidden><input name="report" type="checkbox"> Include police report</label>' +
+          '<button type="submit" class="primary">Run agents</button><p role="status" id="run-status">Free hosting may take a minute to wake up.</p></form>',
+      );
+      const form = el("scenario");
+      form.elements.incident.onchange = () => {
+        el("proof").hidden = form.elements.incident.value !== "theft";
+      };
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        const input = new FormData(form),
+          submitter = form.querySelector("button");
+        const params = {
+          incident: input.get("incident"),
+          amount: Number(input.get("amount")),
+          duplicate: input.has("duplicate"),
+          report: input.get("incident") === "theft" && input.has("report"),
+        };
+        const status = el("run-status");
+        submitter.disabled = true;
+        const start = Date.now();
+        const waiting = () => {
+          status.textContent =
+            "Running the live workflow… " +
+            Math.floor((Date.now() - start) / 1000) +
+            "s. The case will appear in your queue.";
+        };
+        waiting();
+        const ticker = setInterval(waiting, 1000);
+        try {
+          const r = await fetch(window.demoData.gateway + "/run", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(params),
+            signal: AbortSignal.timeout(220000),
+            credentials: "omit",
+            referrerPolicy: "no-referrer",
+          });
+          if (!r.ok)
+            throw Error(
+              r.status === 429
+                ? "The free demo is busy or at capacity. Try again later."
+                : "Live AI unavailable. Please retry shortly.",
+            );
+          const {
+            result: c,
+            execution,
+            queue,
+            model,
+            duration_ms,
+          } = await r.json();
+          if (
+            !c.ai ||
+            c.failed ||
+            !["Ready", "Exception"].includes(c.route) ||
+            !Number.isFinite(c.net) ||
+            !Number.isFinite(c.fields.amount) ||
+            !Array.isArray(c.trace) ||
+            !Array.isArray(c.flags)
+          )
+            throw Error("Incomplete AI result. Please retry.");
+          const caseData = {
+            ...c,
+            id: rows[0].id + 1,
+            version: 0,
+            events: [],
+            revisions: [],
+            outbox: [],
+            status: c.route,
+            duration_ms,
+            cloud: true,
+          };
+          caseData.trace.unshift({
+            stage: "n8n intake",
+            detail: "Execution #" + execution + " • " + model,
+          });
+          caseData.trace.push({
+            stage: "n8n handoff",
+            detail: queue + " • " + (duration_ms / 1000).toFixed(1) + " s",
+          });
+          record(
+            caseData,
+            "Live AI run",
+            c.route + " • n8n #" + execution + " • " + queue,
+          );
+          rows.unshift(caseData);
+          if (form.isConnected && el("inspector").open) el("inspector").close();
+          guiding = false;
+          el("tour").textContent = "Start walkthrough →";
+          el("guide-label").textContent = "Live run complete";
+          el("hint").textContent =
+            "Open Workflow to inspect the agent checks. Revisions use browser rules.";
+          reset();
+          selected = caseData.id;
+          tab = "Workflow";
+          await reload();
+          el("list").scrollTop = 0;
+          el("detail").scrollIntoView({ block: "nearest" });
+          toast("n8n #" + execution + " · " + c.route);
+        } catch (error) {
+          status.textContent = error.message;
+          if (!form.isConnected || !el("inspector").open)
+            toast("Live AI unavailable. Please retry.");
+        } finally {
+          clearInterval(ticker);
+          submitter.disabled = false;
+        }
+      };
+    };
+  }
   el("restart").onclick = () => {
     if (
       confirm(

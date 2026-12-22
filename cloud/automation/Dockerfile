@@ -1,0 +1,10 @@
+FROM docker.io/n8nio/n8n:2.28.6
+COPY flow.json /tmp/flow.json
+ENV N8N_DIAGNOSTICS_ENABLED=false N8N_VERSION_NOTIFICATIONS_ENABLED=false \
+    N8N_PERSONALIZATION_ENABLED=false N8N_PUBLIC_API_DISABLED=true N8N_TEMPLATES_ENABLED=false \
+    N8N_COMMUNITY_PACKAGES_ENABLED=false N8N_DISABLE_UI=true N8N_LISTEN_ADDRESS=:: \
+    N8N_PORT=5678 N8N_LOG_LEVEL=warn N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true \
+    EXECUTIONS_DATA_SAVE_ON_ERROR=none EXECUTIONS_DATA_SAVE_ON_SUCCESS=none \
+    NODE_OPTIONS="--max-old-space-size=300" N8N_BLOCK_ENV_ACCESS_IN_NODE=true
+ENTRYPOINT ["/bin/sh","-ec"]
+CMD ["n8n import:workflow --input=/tmp/flow.json && n8n publish:workflow --id=ClaimFlowLive001 && exec n8n start"]

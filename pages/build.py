@@ -3,6 +3,7 @@
 import base64
 import hashlib
 import json
+import re
 import sys
 import tarfile
 import tempfile
@@ -18,6 +19,12 @@ source = ROOT / "claims/static"
 pages = ROOT / "pages"
 output = Path(sys.argv[1])
 output.mkdir(parents=True, exist_ok=False)
+endpoint_file = pages / "gateway.txt"
+endpoint = (
+    endpoint_file.read_text(encoding="utf-8").strip() if endpoint_file.exists() else ""
+)
+if endpoint and not re.fullmatch(r"https://[a-z0-9-]+\.up\.railway\.app", endpoint):
+    raise ValueError("Expected the fixed HTTPS Railway gateway origin")
 pdf_archive = Path(sys.argv[2])
 integrity = "vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA=="
 if hashlib.sha512(pdf_archive.read_bytes()).digest() != base64.b64decode(integrity):
@@ -46,6 +53,7 @@ with tempfile.TemporaryDirectory() as tmp:
         seeds = store.all_cases(conn)
     assert len(seeds) == 6
     dataset = {
+        "gateway": endpoint,
         "seeds": seeds,
         "policies": POLICIES,
         "recording": json.loads(
@@ -83,5 +91,7 @@ patches = {
 for old, new in patches.items():
     assert markup.count(old) == 1, old
     markup = markup.replace(old, new)
+if endpoint:
+    markup = markup.replace("connect-src 'self';", f"connect-src 'self' {endpoint};")
 (output / "index.html").write_text(markup, encoding="utf-8")
 print("Demo ready in", output)

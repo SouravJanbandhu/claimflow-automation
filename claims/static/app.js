@@ -219,7 +219,13 @@ function render() {
       "</p>" +
       line(
         "Processing mode",
-        c.failed ? "AI fallback" : c.ai ? "Local AI + rules" : "Rules only",
+        c.failed
+          ? "AI fallback"
+          : c.ai
+            ? c.cloud
+              ? "Live AI + rules"
+              : "Local AI + rules"
+            : "Rules only",
       ) +
       line("Processing time", c.duration_ms + " ms");
   } else if (tab === "Workflow") {

@@ -1,0 +1,91 @@
+{
+  "id": "ClaimFlowLive001",
+  "name": "ClaimFlow live review",
+  "active": false,
+  "nodes": [
+    {
+      "id": "input",
+      "name": "Synthetic claim",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "webhookId": "4280b5a5-8aa8-4bfe-b051-896b4c63e1ea",
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "path": "claimflow-live",
+        "httpMethod": "POST",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
+        "options": {}
+      }
+    },
+    {
+      "id": "evaluate",
+      "name": "Run LangGraph",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://gateway.railway.internal:8000/evaluate",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ticket:$json.body.ticket, execution:String($execution.id)}) }}",
+        "options": {
+          "timeout": 175000
+        }
+      }
+    },
+    {
+      "id": "route",
+      "name": "Choose review queue",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify({queue: $json.route === 'Ready' ? 'standard-review' : 'specialist-review', execution: String($execution.id), result:$json}) }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Synthetic claim": {
+      "main": [
+        [
+          {
+            "node": "Run LangGraph",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run LangGraph": {
+      "main": [
+        [
+          {
+            "node": "Choose review queue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveExecutionProgress": false
+  }
+}

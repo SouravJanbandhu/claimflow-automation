@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 MODEL = os.getenv("CLAIM_MODEL", "qwen3:4b")
 OLLAMA = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")
+LLAMA = os.getenv("CLAIM_LLAMA_URL")
 POLICIES = {
     "MC-2041": ("Asha Rao", 150000, 2500),
     "MC-2072": ("Kabir Shah", 100000, 1500),
@@ -65,6 +66,8 @@ class State(TypedDict, total=False):
 
 def ask(schema, instruction, data):
     """Constrain each agent's response and bound retries on transient transport failures."""
+    if LLAMA:
+        return cloud_inference(schema, instruction, data)
     payload = {
         "model": MODEL,
         "stream": False,
@@ -97,12 +100,112 @@ def ask(schema, instruction, data):
                 time.sleep(0.25)
 
 
+def cloud_inference(schema, instruction, data):
+    """Use the private llama.cpp service in the free-tier deployment."""
+    import json
+
+    content = data if isinstance(data, str) else json.dumps(data)
+    shape = schema.model_json_schema()
+    if schema is Brief:
+        # The small CPU model selects a grounded next step. It must not
+        # fabricate currency, coverage promises, or payment decisions.
+        choices = (
+            [
+                "Verify the flagged evidence before making a decision.",
+                "Check the exception list against the original document.",
+                "Refer the flagged case for a closer review.",
+            ]
+            if data["flags"]
+            else [
+                "Confirm the repair invoice and policy deductible before approval.",
+                "Verify the incident details against the evidence before deciding.",
+                "Confirm the loss date and invoice reference before review.",
+            ]
+        )
+        shape["properties"]["note"] = {"type": "string", "enum": choices}
+        instruction = (
+            "Select the most relevant next action from these options: "
+            + json.dumps(choices)
+        )
+    if schema is Plan:
+        shape["properties"]["reason"] = {
+            "type": "string",
+            "enum": [
+                "Check for a repeated invoice.",
+                "Verify the theft report.",
+                "Review the high-value referral.",
+            ],
+        }
+        instruction += (
+            " Use a reason matching the selected tool. The allowed reasons are "
+            + json.dumps(shape["properties"]["reason"]["enum"])
+        )
+    payload = {
+        "model": MODEL,
+        "messages": [
+            {
+                "role": "system",
+                "content": "Motor claims assistant. Use only supplied facts. Answer in JSON. Keep each explanation under 20 words.",
+            },
+            {
+                "role": "user",
+                "content": instruction
+                + "\n"
+                + content
+                + "\nJSON keys: "
+                + ", ".join(shape["properties"]),
+            },
+        ],
+        "response_format": {
+            "type": "json_schema",
+            "json_schema": {"name": schema.__name__, "schema": shape, "strict": True},
+        },
+        "temperature": 0,
+        "max_tokens": 128,
+    }
+    with httpx.Client(timeout=httpx.Timeout(45, connect=6), trust_env=False) as client:
+        for attempt in range(3):
+            try:
+                response = client.post(LLAMA + "/v1/chat/completions", json=payload)
+                response.raise_for_status()
+                result = response.json()["choices"][0]["message"]["content"]
+                validated = schema.model_validate_json(result)
+                if schema is Brief and validated.note not in choices:
+                    raise ValueError("Invalid reviewer action")
+                if schema is Plan:
+                    validated.reason = {
+                        "invoice_history": "Check for a repeated invoice.",
+                        "police_report": "Verify the theft report.",
+                        "specialist": "Review the specialist referral.",
+                    }[validated.tool]
+                return validated
+            except (
+                httpx.ConnectError,
+                httpx.RemoteProtocolError,
+                httpx.ConnectTimeout,
+                httpx.HTTPStatusError,
+            ) as exc:
+                if attempt == 2 or (
+                    isinstance(exc, httpx.HTTPStatusError)
+                    and exc.response.status_code < 500
+                ):
+                    raise
+                time.sleep(1 + attempt)
+
+
 def agent(s, name, schema, instruction, data):
     if not s["ai"] or s.get("failed"):
         return None
     try:
         return ask(schema, instruction, data)
-    except (httpx.HTTPError, KeyError, TypeError, ValueError, ValidationError) as exc:
+    except (
+        httpx.HTTPError,
+        KeyError,
+        IndexError,
+        TypeError,
+        ValueError,
+        ValidationError,
+    ) as exc:
         s["failed"] = True
         s["flags"].append("AI unavailable or invalid response • manual check required")
         s["trace"].append({"stage": name, "detail": f"Fallback • {type(exc).__name__}"})

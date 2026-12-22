@@ -43,7 +43,7 @@ def run(url, shot):
         if shot:
             page.screenshot(path=shot, full_page=True)
         page.click("#trace")
-        expect(page.locator("#inspector")).to_contain_text("Qwen3")
+        expect(page.locator("#inspector")).to_contain_text("Qwen")
         page.click("#dismiss")
         page.click("#tour")
         pill = page.locator("#detail .pill")
