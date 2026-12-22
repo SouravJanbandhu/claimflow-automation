@@ -1,31 +1,105 @@
-# ClaimFlow
+# ClaimFlow | Motor insurance claims automation
 
-**Motor insurance claims automation with human review**
+**[Open the live demo →](https://angaarpotta.github.io/claimflow-automation/)** &nbsp; · &nbsp; **No account or installation needed**
 
+[![Browser demo](https://github.com/Angaarpotta/claimflow-automation/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/Angaarpotta/claimflow-automation/actions/workflows/pages.yml)
 [![Staging checks](https://github.com/Angaarpotta/claimflow-automation/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/Angaarpotta/claimflow-automation/actions/workflows/verify.yml)
-[Walkthrough](docs/workflow.md) · [Setup](docs/runbook.md) · [API](docs/api.md) · [Test evidence](docs/delivery.md)
 
-A repair shop submits a bill for ₹18,500. Which policy covers it? Has someone already submitted the invoice? How much would remain after the deductible? ClaimFlow puts the evidence, calculations and outstanding questions in one place so a reviewer can make a decision.
+ClaimFlow helps an insurance reviewer answer three questions. **Is the evidence complete? What would the policy pay? What needs a human decision?** The application reads a claim, checks it against a fictional motor policy, explains the result and tracks the case through review and simulated settlement.
 
-![ClaimFlow dashboard showing six fictional claims, a review queue and a selected case with its estimated settlement](docs/workspace.png)
+A reviewer can see the source document, the checks that ran, the amount calculation and the history of decisions in one workspace. Every approval and decline needs a person to give a reason.
 
-> **Local demonstration with fictional data.** All policy rules are invented. Payments and messages stay in the demo. This independent project has no insurer affiliation.
+[![Open the live ClaimFlow workspace with six fictional claims](docs/browser-demo.png)](https://angaarpotta.github.io/claimflow-automation/)
 
-## See a claim through to settlement
+## Try the reviewer’s job in 60 seconds
 
-| Step | What happens in the [sample repair case](examples/repair.pdf) |
+Open the **[live workspace](https://angaarpotta.github.io/claimflow-automation/)** and select **Start walkthrough**. The guide follows Mira Das, whose ₹23,000 theft claim is missing a police report number.
+
+1. **Request evidence.** See why approval is unavailable. Confirm the suggested request and the case moves to **Waiting**.
+2. **Add the report.** The walkthrough supplies a fictional reply. Review the new line and click **Process claim**. The checks run again and the case becomes **Ready**.
+3. **Review the amount.** The policyholder pays the first ₹1,000 of the loss, called the deductible. The estimated settlement is therefore ₹22,000. Inspect the evidence and confirm the approval.
+4. **Record the payment.** Post the simulated entry, then open **Outbox** to see the requests and payment confirmation. Check **Activity** to see the sequence of decisions.
+
+**Explore a different outcome.** Select **New claim** and use the prefilled collision example. Process it, then submit the same invoice number in another new claim. The second case goes to the exception queue. The first submission stays available for review.
+
+> Use fictional documents only. The browser keeps changes in this tab’s memory and reads files locally. Refresh or choose **Reset** to restore the six examples. No messages are delivered and no funds move. All rules are illustrative. This independent portfolio project has no insurer affiliation.
+
+## The business problem
+
+An invoice can look complete while still being a duplicate, falling outside the policy year or exceeding a reviewer's authority. Re-entering information across a claims inbox, policy records and a finance screen creates opportunities for errors. ClaimFlow automates repeatable checks and makes the reason for each exception visible.
+
+Consider the [sample repair invoice](examples/repair.pdf). Asha Rao claims ₹18,500. The demonstration policy has a ₹150,000 limit and a ₹2,500 deductible.
+
+| Stage | What the application does | What the reviewer sees |
+| --- | --- | --- |
+| Intake | Extracts the policy, date, invoice, amount and incident from labelled text or a text PDF | The extracted values and a Source tab with the original text |
+| Policy check | Matches `MC-2041`, checks the date and limit, then subtracts ₹2,500 | A ₹16,000 estimate with the calculation inputs |
+| Investigation | Checks for a repeated invoice, missing theft evidence and amounts above ₹50,000 | Either a clear route or a list of flags that block approval |
+| Review | Records a reason for the decision and preserves earlier evidence after corrections | A timeline of the original submission, requests and revisions |
+| Settlement | Accepts only the exact approved amount and prevents repeat entries | A single payment reference and a simulated customer update |
+
+**Why distinguish Approved from Settled?** If the finance step fails after a decision, the approved case stays visible for a retry. A repeated payment request cannot create a second register entry for the same invoice.
+
+## What runs online and what runs locally
+
+The free [GitHub Pages version](https://angaarpotta.github.io/claimflow-automation/) uses the same dashboard as the Python application. During the build, the Python service creates the six fictional examples from a fresh database. The public site uses [browser code](pages/demo.js) for subsequent checks and state changes. Each visitor gets a separate session.
+
+| Capability | Live browser demo | Full local application |
+| --- | --- | --- |
+| Intake and review | Interactive rules, PDF.js text extraction, editable evidence and decisions | FastAPI, Python document parsing and LangGraph |
+| AI | **Recorded AI run** shows the actual output of a saved Qwen run | Optional live inference through Ollama |
+| Records | In-memory queue, register and outbox reset on refresh | SQLite stores cases, revisions, submissions and register entries |
+| Integrations | Manually explore each simulated step | n8n webhook intake and Playwright browser automation |
+| Monitoring | Explore counts and results in your own session | API metrics and persistent case history |
+
+## How the AI agents work
+
+Select **Recorded AI run** in the demo to inspect the [saved trace](docs/sample-ai-trace.json) from the repair invoice. The full application uses one local Qwen3 4B model in three roles. LangGraph controls the order of work and restricts the actions available to each role.
+
+- **Intake agent.** Reads the labelled lines independently of the parser. If it reports a different amount, the reviewer sees a disagreement flag. The model cannot overwrite the source amount.
+- **Investigation agent.** Selects the first check and explains why. For a theft it may choose the police report check. The remaining controls run every time, regardless of the first choice.
+- **Handoff agent.** Drafts a short internal note from the fields and flags. A generated note cannot approve a case or issue payment.
+
+If a model call times out or returns an invalid response, the application records the fallback, completes the rule checks and routes the case for review. The default rules-only mode also works without a model.
+
+## How the systems connect
+
+```mermaid
+flowchart LR
+    A[Reviewer or n8n] --> B[FastAPI intake]
+    B --> C[LangGraph checks]
+    C --> D[(SQLite queue)]
+    D --> E{Human review}
+    E -->|Request evidence| B
+    E -->|Approve| F[Finance screen or robot]
+    F --> G[Simulated register]
+    E -->|Decline| H[Local outbox]
+    G --> H
+```
+
+| Implementation | What to look for |
 | --- | --- |
-| **1 · Intake** | Read the invoice, policy number, loss date, amount and incident type from the document. |
-| **2 · Verification** | Find policy `MC-2041`, check its dates and limit, then subtract the ₹2,500 deductible. |
-| **3 · Investigation** | Check invoice history, theft evidence and the specialist threshold. A duplicate stops approval. |
-| **4 · Review** | A person inspects the evidence and can approve a clear case, ask for more information or decline with a reason. |
-| **5 · Settlement** | The finance form or browser robot records the approved ₹16,000 once. The case history and local outbox update together. |
+| [Python and LangGraph](claims/flow.py) | Structured model responses, conditional routing and mandatory controls |
+| [FastAPI](claims/api.py) and [SQLite](claims/store.py) | Repeatable requests, stale review protection, revisions and settlement transactions |
+| [n8n workflow](integrations/n8n.json) | A manual trigger or webhook prepares a claim, retries failed requests and returns a queue receipt |
+| [Playwright robot](robot.py) | A browser enters approved amounts in a separate simulated finance form and checks the receipt |
+| [Staging checks](.github/workflows/verify.yml) and [demo deployment](.github/workflows/pages.yml) | Automated tests, temporary containers, browser checks and publication of the static demo |
 
-**What if evidence is missing?** [Follow a theft claim through the exception queue](docs/workflow.md) with screenshots, or [inspect a recorded local AI run](docs/sample-ai-trace.json).
+## How to evaluate the project
 
-## Run it locally
+The **Monitoring** tab separates cases that passed on their first submission from cases ready for review now. For example, four of the six original cases passed immediately. Only two are still ready because one was approved and another was settled. Use this distinction to identify rework without confusing it with queue size.
 
-Clone this repository, then start the demo with Docker Compose.
+| Evidence | What it demonstrates |
+| --- | --- |
+| [20 automated tests](tests/test_cases.py) | Payment rules, stale decisions, duplicate handling, concurrent submissions, incomplete documents and model fallback |
+| [100 synthetic requests](scripts/benchmark.py) | All 100 matched their expected rule routes across five repeated patterns. This is a regression check, not an AI accuracy score. |
+| [Browser demo tests](pages/test_demo.py) | Guided review, PDF intake, duplicate detection, settlement, reset and visitor isolation on desktop and mobile layouts |
+
+A real pilot would compare active review time, corrections and incorrectly cleared cases against manual review on unseen documents. The prototype makes no claims about production savings. It does not authenticate a police report, perform OCR on scans or connect to a real insurer. The Azure Logic Apps and Power Automate files are undeployed templates.
+
+## Run the full application locally
+
+For the Python service and persistent database, use Docker Compose.
 
 ```sh
 git clone https://github.com/Angaarpotta/claimflow-automation.git
@@ -33,24 +107,8 @@ cd claimflow-automation
 docker compose up --build
 ```
 
-Open [127.0.0.1:8765](http://127.0.0.1:8765) on that computer and select **Load demo cases**. Choose **New claim** and upload [repair.pdf](examples/repair.pdf). Submit it again with a new request to see the duplicate check.
+Open [127.0.0.1:8765](http://127.0.0.1:8765) and choose **Load demo cases**. Keep the local service on your own machine. It has no production sign-in or access controls.
 
-**Windows with Python 3.14** · Double-click `Start ClaimFlow.cmd` in the downloaded project folder for the native version. The [setup guide](docs/runbook.md) covers macOS, Linux, n8n, the browser robot and local AI.
+On Windows with Python 3.14, double-click `Start ClaimFlow.cmd` for the native version. The setup guide covers a live local model, n8n and the browser robot.
 
-## Where AI fits
-
-The default workflow runs offline after installation. In optional AI mode, three LangGraph roles use a local Qwen model through Ollama. They cross-check document fields, choose the first investigation step and draft a reviewer brief. Every required check still runs. If the model is unavailable or its extraction disagrees with the source, the case goes to manual review.
-
-| Component | Responsibility |
-| --- | --- |
-| [LangGraph and Python](claims/flow.py) | Route the case and enforce mandatory checks |
-| [FastAPI](claims/api.py) and [SQLite](claims/store.py) | Accept submissions, preserve revisions and protect against duplicate settlement |
-| [n8n](integrations/n8n.json) | Submit a request from a manual trigger or webhook and return a queue receipt |
-| [Playwright](robot.py) | Enter approved payments through a separate simulated finance screen |
-| [GitHub Actions](.github/workflows/verify.yml) | Test the code, deploy temporary containers and exercise the browser and n8n |
-
-## Evidence and limits
-
-The local suite passed **20 automated tests**. A separate replay matched **100 of 100 expected routes** across five repeated scenarios. This tests deterministic rules. It does not measure model accuracy or real-world savings. The [evaluation notes](docs/delivery.md) explain the initial PDF discrepancy, test boundaries and proposed pilot metrics.
-
-The demo accepts labelled text and text-based PDFs. It has no OCR, sign-in system or real payout connection. The Azure Logic Apps and Power Automate files are undeployed templates. Keep the app on localhost and use synthetic documents only.
+[Illustrated reviewer walkthrough](docs/workflow.md) · [Setup and troubleshooting](docs/runbook.md) · [API examples](docs/api.md) · [Pilot plan and limitations](docs/delivery.md)
