@@ -32,6 +32,7 @@ let cases = [],
   tab = "Assessment",
   timer;
 async function api(path, body) {
+  if (window.claimDemo) return window.claimDemo.request(path, body);
   const file = body instanceof FormData;
   const r = await fetch(
     "/api/" + path,
@@ -62,6 +63,7 @@ async function reload() {
   try {
     ({ cases, metrics } = await api("cases"));
     render();
+    window.claimDemo?.updateGuide();
   } catch (e) {
     toast(e.message);
   }
@@ -372,6 +374,7 @@ function modal(action) {
       (action === "post"
         ? "<p>This updates only the simulated register.</p>"
         : '<label>Reviewer reason (at least 5 characters)<textarea required minlength="5" maxlength="400" name="reason" rows="3"></textarea></label>');
+  window.claimDemo?.prepareForm(action, c);
   const button = $("#submit"),
     label = intake ? "Process claim" : $("#heading").textContent;
   button.textContent = label;
@@ -418,6 +421,7 @@ function modal(action) {
       await reload();
       $("#list").scrollTop = 0;
       $(".sel")?.scrollIntoView({ block: "nearest" });
+      window.claimDemo?.afterSave(saved);
       toast(ref(saved) + " · " + saved.status);
     } catch (err) {
       $("#error").textContent = err.message;

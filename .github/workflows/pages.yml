@@ -1,0 +1,50 @@
+name: Publish browser demo
+on:
+  push:
+    branches: [main]
+    paths:
+      - "claims/**"
+      - "pages/**"
+      - "docs/sample-ai-trace.json"
+      - "examples/repair.pdf"
+      - "requirements.txt"
+      - "dev.txt"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Build from a fresh synthetic database and verified PDF.js archive
+        run: |
+          python -m pip install -r dev.txt
+          npm pack pdfjs-dist@6.5.438 --ignore-scripts --silent --pack-destination "$RUNNER_TEMP"
+          python pages/build.py "$RUNNER_TEMP/site" "$RUNNER_TEMP/pdfjs-dist-6.5.438.tgz"
+      - name: Test the demo in Chrome
+        run: python pages/test_demo.py "$RUNNER_TEMP/site"
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
