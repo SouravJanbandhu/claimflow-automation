@@ -41,9 +41,11 @@ review = {
     "action": "approve",
     "reason": "Verified invoice, policy and deductible in the demo.",
 }
-approved = client.post(
-    f"/api/cases/{case['id']}/review", json=review
-).raise_for_status().json()
+approved = (
+    client.post(f"/api/cases/{case['id']}/review", json=review)
+    .raise_for_status()
+    .json()
+)
 assert approved["status"] == "Approved"
 ```
 
