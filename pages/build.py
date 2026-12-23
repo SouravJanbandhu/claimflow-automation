@@ -78,11 +78,11 @@ patches = {
     <link rel="stylesheet" href="./demo.css">
   </head>""",
     "Local sandbox": "Browser demo",
-    '<b class="avatar">DR</b>': '<a class="project" href="https://github.com/Angaarpotta/claimflow-automation" target="_blank" rel="noopener">GitHub ↗</a>',
+    '<b class="avatar">DR</b>': '<a class="project" href="https://github.com/SouravJanbandhu/claimflow-automation" target="_blank" rel="noopener">GitHub ↗</a>',
     '<div id="stats"></div>': (pages / "guide.html").read_text(encoding="utf-8")
     + '<div id="stats"></div>',
     '<a href="/static/register.html">Finance register ↗</a>': '<button id="ledger">Finance register</button>',
-    '<a href="/docs">API docs ↗</a>': '<a href="https://github.com/Angaarpotta/claimflow-automation/blob/main/docs/api.md" target="_blank" rel="noopener">API guide ↗</a>',
+    '<a href="/docs">API docs ↗</a>': '<a href="https://github.com/SouravJanbandhu/claimflow-automation/blob/main/docs/api.md" target="_blank" rel="noopener">API guide ↗</a>',
     '<script src="/static/app.js"></script>': """<dialog id="inspector" aria-labelledby="inspector-title"><div class="row"><h2 id="inspector-title"></h2><button id="dismiss" aria-label="Close details">×</button></div><div id="inspect-body"></div></dialog>
     <script src="./sample.js"></script>
     <script src="./demo.js"></script>

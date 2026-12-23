@@ -15,7 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from claims.flow import MODEL, workflow
 
 app = FastAPI(openapi_url=None, docs_url=None, redoc_url=None)
-ORIGIN = "https://angaarpotta.github.io"
+ORIGIN = "https://souravjanbandhu.github.io"
 HOOK = "http://automation.railway.internal:5678/webhook/claimflow-live"
 app.add_middleware(
     CORSMiddleware,

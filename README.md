@@ -1,19 +1,19 @@
 # ClaimFlow | Motor insurance claims automation
 
-**[Open the live demo →](https://angaarpotta.github.io/claimflow-automation/)** &nbsp; · &nbsp; **No account or installation needed**
+**[Open the live demo →](https://souravjanbandhu.github.io/claimflow-automation/)** &nbsp; · &nbsp; **No account or installation needed**
 
-[![Browser demo](https://github.com/Angaarpotta/claimflow-automation/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/Angaarpotta/claimflow-automation/actions/workflows/pages.yml)
-[![Staging checks](https://github.com/Angaarpotta/claimflow-automation/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/Angaarpotta/claimflow-automation/actions/workflows/verify.yml)
+[![Browser demo](https://github.com/SouravJanbandhu/claimflow-automation/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/SouravJanbandhu/claimflow-automation/actions/workflows/pages.yml)
+[![Staging checks](https://github.com/SouravJanbandhu/claimflow-automation/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/SouravJanbandhu/claimflow-automation/actions/workflows/verify.yml)
 
 ClaimFlow helps an insurance reviewer answer three questions. **Is the evidence complete? What would the policy pay? What needs a human decision?** The application reads a claim, checks it against a fictional motor policy, explains the result and tracks the case through review and simulated settlement.
 
 A reviewer can see the source document, the checks that ran, the amount calculation and the history of decisions in one workspace. Every approval and decline needs a person to give a reason.
 
-[![Open the live ClaimFlow workspace with six fictional claims](docs/browser-demo.png)](https://angaarpotta.github.io/claimflow-automation/)
+[![Open the live ClaimFlow workspace with six fictional claims](docs/browser-demo.png)](https://souravjanbandhu.github.io/claimflow-automation/)
 
 ## Run a live AI claim
 
-1. Open the [workspace](https://angaarpotta.github.io/claimflow-automation/), choose **Run live AI**, and select **Run agents** for the default ₹18,500 collision.
+1. Open the [workspace](https://souravjanbandhu.github.io/claimflow-automation/), choose **Run live AI**, and select **Run agents** for the default ₹18,500 collision.
 2. The new case opens in **Workflow**. Check the n8n execution number, model name, investigation tool, mandatory checks and review queue. The policy deductible is ₹2,500, leaving a ₹16,000 estimate.
 3. Try the duplicate switch or choose theft without a police report. The specialist queue should receive the flagged case. Inspect **Assessment** for the reason before deciding.
 
@@ -21,7 +21,7 @@ Only the incident category, whole-rupee amount and two scenario switches go to t
 
 ## Try the reviewer’s job in 60 seconds
 
-Open the **[live workspace](https://angaarpotta.github.io/claimflow-automation/)** and select **Start walkthrough**. The guide follows Mira Das, whose ₹23,000 theft claim is missing a police report number.
+Open the **[live workspace](https://souravjanbandhu.github.io/claimflow-automation/)** and select **Start walkthrough**. The guide follows Mira Das, whose ₹23,000 theft claim is missing a police report number.
 
 1. **Request evidence.** See why approval is unavailable. Confirm the suggested request and the case moves to **Waiting**.
 2. **Add the report.** The walkthrough supplies a fictional reply. Review the new line and click **Process claim**. The checks run again and the case becomes **Ready**.
@@ -50,7 +50,7 @@ Consider the [sample repair invoice](examples/repair.pdf). Asha Rao claims ₹18
 
 ## What runs online and what runs locally
 
-The free [GitHub Pages version](https://angaarpotta.github.io/claimflow-automation/) uses the same dashboard as the Python application. During the build, the Python service creates the six fictional examples from a fresh database. The public site uses [browser code](pages/demo.js) for subsequent checks and state changes. Each visitor gets a separate session.
+The free [GitHub Pages version](https://souravjanbandhu.github.io/claimflow-automation/) uses the same dashboard as the Python application. During the build, the Python service creates the six fictional examples from a fresh database. The public site uses [browser code](pages/demo.js) for subsequent checks and state changes. Each visitor gets a separate session.
 
 | Capability | Live browser demo | Full local application |
 | --- | --- | --- |
@@ -110,7 +110,7 @@ A real pilot would compare active review time, corrections and incorrectly clear
 For the Python service and persistent database, use Docker Compose.
 
 ```sh
-git clone https://github.com/Angaarpotta/claimflow-automation.git
+git clone https://github.com/SouravJanbandhu/claimflow-automation.git
 cd claimflow-automation
 docker compose up --build
 ```
