@@ -11,6 +11,14 @@ A reviewer can see the source document, the checks that ran, the amount calculat
 
 [![Open the live ClaimFlow workspace with six fictional claims](docs/browser-demo.png)](https://angaarpotta.github.io/claimflow-automation/)
 
+## Run a live AI claim
+
+1. Open the [workspace](https://angaarpotta.github.io/claimflow-automation/), choose **Run live AI**, and select **Run agents** for the default ₹18,500 collision.
+2. The new case opens in **Workflow**. Check the n8n execution number, model name, investigation tool, mandatory checks and review queue. The policy deductible is ₹2,500, leaving a ₹16,000 estimate.
+3. Try the duplicate switch or choose theft without a police report. The specialist queue should receive the flagged case. Inspect **Assessment** for the reason before deciding.
+
+Only the incident category, whole-rupee amount and two scenario switches go to the [Railway services](cloud/README.md). The gateway creates a fictional invoice. Private n8n and Qwen services run the workflow with LangGraph. Each successful request uses fresh inference. The trial has limited capacity and the first request after idle time may take longer. If unavailable, the UI reports an error and the browser walkthrough remains usable.
+
 ## Try the reviewer’s job in 60 seconds
 
 Open the **[live workspace](https://angaarpotta.github.io/claimflow-automation/)** and select **Start walkthrough**. The guide follows Mira Das, whose ₹23,000 theft claim is missing a police report number.
@@ -47,22 +55,22 @@ The free [GitHub Pages version](https://angaarpotta.github.io/claimflow-automati
 | Capability | Live browser demo | Full local application |
 | --- | --- | --- |
 | Intake and review | Interactive rules, PDF.js text extraction, editable evidence and decisions | FastAPI, Python document parsing and LangGraph |
-| AI | **Recorded AI run** shows the actual output of a saved Qwen run | Optional live inference through Ollama |
+| AI | **Run live AI** invokes Qwen2.5 0.5B through LangGraph and n8n | Optional live inference through Ollama |
 | Records | In-memory queue, register and outbox reset on refresh | SQLite stores cases, revisions, submissions and register entries |
-| Integrations | Manually explore each simulated step | n8n webhook intake and Playwright browser automation |
+| Integrations | Private n8n webhook and live review routing | n8n webhook intake and Playwright browser automation |
 | Monitoring | Explore counts and results in your own session | API metrics and persistent case history |
 
 ## How the AI agents work
 
-Select **Recorded AI run** in the demo to inspect the [saved trace](docs/sample-ai-trace.json) from the repair invoice. The full application uses one local Qwen3 4B model in three roles. LangGraph controls the order of work and restricts the actions available to each role.
+The online model selects a bounded reviewer suggestion. The [saved trace](docs/sample-ai-trace.json) illustrates a separate desktop run. The full application uses one local Qwen3 4B model in three roles. LangGraph controls the order of work and restricts the actions available to each role.
 
 - **Intake agent.** Reads the labelled lines independently of the parser. If it reports a different amount, the reviewer sees a disagreement flag. The model cannot overwrite the source amount.
 - **Investigation agent.** Selects the first check and explains why. For a theft it may choose the police report check. The remaining controls run every time, regardless of the first choice.
 - **Handoff agent.** Drafts a short internal note from the fields and flags. A generated note cannot approve a case or issue payment.
 
-If a model call times out or returns an invalid response, the application records the fallback, completes the rule checks and routes the case for review. The default rules-only mode also works without a model.
+In the local application, if a model call times out or returns an invalid response, the application records the fallback, completes the rule checks and routes the case for review. The default rules-only mode also works without a model.
 
-## How the systems connect
+## How the local systems connect
 
 ```mermaid
 flowchart LR
